@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Base64
 
 plugins {
   alias(libs.plugins.android.application)
@@ -142,3 +143,22 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   // "ksp"(libs.moshi.kotlin.codegen)
 }
+
+val debugKeystoreFile = rootProject.layout.projectDirectory.file("debug.keystore").asFile
+val debugKeystoreBase64File = rootProject.layout.projectDirectory.file("debug.keystore.base64").asFile
+
+val ensureDebugKeystore = tasks.register("ensureDebugKeystore") {
+  val keystoreOut = debugKeystoreFile
+  val base64In = debugKeystoreBase64File
+  doLast {
+    if (!keystoreOut.exists() && base64In.exists()) {
+      val cleaned = base64In.readText().replace(Regex("\\s+"), "")
+      keystoreOut.writeBytes(Base64.getDecoder().decode(cleaned))
+    }
+  }
+}
+
+tasks.matching { it.name == "validateSigningDebug" || it.name == "packageDebug" }.configureEach {
+  dependsOn(ensureDebugKeystore)
+}
+
