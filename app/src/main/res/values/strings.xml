@@ -53,4 +53,5 @@
     <string name="auth_feature_inputs">Target &amp; Face Reference pickers with quick swap</string>
     <string name="auth_feature_notes">Optional blending notes for lighting &amp; expression</string>
     <string name="auth_feature_slider">Interactive Before &amp; After slider with version history</string>
+    <string name="sign_in_cancelled_hint">Sign-in was cancelled. Make sure a Google account is signed in on this device and the APK uses the registered debug keystore.</string>
 </resources>

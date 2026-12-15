@@ -187,6 +187,7 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            val cancelledMessage = stringResource(R.string.sign_in_cancelled_hint)
             Button(
                 onClick = {
                     errorMessage = null
@@ -205,6 +206,7 @@ fun AuthScreen(
                         scope = scope,
                         onAuthCancelled = {
                             isLoading = false
+                            errorMessage = cancelledMessage
                         }
                     )
                 },
