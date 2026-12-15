@@ -1,0 +1,6 @@
+{
+  "name": "FaceMorph",
+  "description": "AI face swap studio with Target & Face Reference inputs, blending notes, Before & After comparison slider, and version history filmstrip.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
