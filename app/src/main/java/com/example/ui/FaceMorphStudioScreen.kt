@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
@@ -86,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.ui.components.ApiKeySettingsDialog
 import com.example.ui.components.BeforeAfterComparisonStage
 import com.example.ui.components.ImageInputPair
 import com.example.ui.components.InteractiveBeforeAfterCanvas
@@ -182,7 +184,9 @@ fun FaceMorphStudioScreen(
                     userDisplayName = userDisplayName,
                     userEmail = userEmail,
                     userPhotoUrl = userPhotoUrl,
+                    hasPersonalApiKey = uiState.maskedPersonalApiKey != null,
                     onLoadSamplesClick = viewModel::onLoadSamplePair,
+                    onOpenApiKeySettings = viewModel::onOpenApiKeyDialog,
                     onSignOut = onSignOut,
                     modifier = Modifier.statusBarsPadding()
                 )
@@ -237,6 +241,7 @@ fun FaceMorphStudioScreen(
                             ErrorBanner(
                                 generationState = uiState.generationState,
                                 onRetry = viewModel::onGenerateSwap,
+                                onOpenApiKeySettings = viewModel::onOpenApiKeyDialog,
                                 onDismiss = viewModel::onDismissError
                             )
 
@@ -320,6 +325,7 @@ fun FaceMorphStudioScreen(
                             ErrorBanner(
                                 generationState = uiState.generationState,
                                 onRetry = viewModel::onGenerateSwap,
+                                onOpenApiKeySettings = viewModel::onOpenApiKeyDialog,
                                 onDismiss = viewModel::onDismissError
                             )
 
@@ -354,6 +360,17 @@ fun FaceMorphStudioScreen(
             }
         }
 
+        // Personal Gemini API Key Settings Dialog
+        if (uiState.showApiKeyDialog) {
+            ApiKeySettingsDialog(
+                userEmail = userEmail,
+                maskedActiveKey = uiState.maskedPersonalApiKey,
+                onSaveKey = viewModel::onSavePersonalApiKey,
+                onRemoveKey = viewModel::onRemovePersonalApiKey,
+                onDismiss = viewModel::onDismissApiKeyDialog
+            )
+        }
+
         // Fullscreen Before & After Lightbox Overlay
         if (uiState.isFullscreenPreview &&
             uiState.activeBeforeBitmap != null &&
@@ -382,7 +399,9 @@ private fun StudioHeaderBar(
     userDisplayName: String?,
     userEmail: String?,
     userPhotoUrl: String?,
+    hasPersonalApiKey: Boolean,
     onLoadSamplesClick: () -> Unit,
+    onOpenApiKeySettings: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -407,12 +426,18 @@ private fun StudioHeaderBar(
                     maxLines = 1
                 )
                 Surface(
+                    onClick = onOpenApiKeySettings,
                     shape = RoundedCornerShape(999.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier.testTag("api_key_badge_button")
                 ) {
                     Text(
-                        text = "\uD83C\uDF4C ${stringResource(R.string.model_badge)}",
+                        text = if (hasPersonalApiKey) {
+                            "\uD83D\uDD11 ${stringResource(R.string.api_key_badge_active)}"
+                        } else {
+                            "\uD83C\uDF4C ${stringResource(R.string.model_badge)}"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -522,6 +547,21 @@ private fun StudioHeaderBar(
                         }
                     }
                     HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.api_key_menu_item)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Key,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            showAccountMenu = false
+                            onOpenApiKeySettings()
+                        },
+                        modifier = Modifier.testTag("api_key_menu_item")
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.sign_out)) },
                         leadingIcon = {
@@ -705,6 +745,7 @@ private fun MorphPrimaryButton(
 private fun ErrorBanner(
     generationState: GenerationUiState,
     onRetry: () -> Unit,
+    onOpenApiKeySettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
     AnimatedVisibility(
@@ -743,6 +784,15 @@ private fun ErrorBanner(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
+                    TextButton(
+                        onClick = onOpenApiKeySettings,
+                        modifier = Modifier.testTag("error_use_api_key_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.api_key_use_own_action),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     TextButton(onClick = onDismiss) {
                         Text(
                             text = stringResource(R.string.dismiss_error),

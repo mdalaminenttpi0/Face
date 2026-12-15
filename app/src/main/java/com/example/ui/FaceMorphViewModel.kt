@@ -16,6 +16,7 @@ import com.example.data.AppDatabase
 import com.example.data.ImageStorageHelper
 import com.example.data.MorphHistoryRepository
 import com.example.data.MorphVersionEntity
+import com.example.data.UserApiKeyStore
 import com.google.firebase.ai.type.QuotaExceededException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -54,7 +55,9 @@ data class FaceMorphUiState(
     val sliderPosition: Float = 0.5f,
     val isFullscreenPreview: Boolean = false,
     val snackbarMessage: String? = null,
-    val pendingSafExportVersion: MorphVersionEntity? = null
+    val pendingSafExportVersion: MorphVersionEntity? = null,
+    val maskedPersonalApiKey: String? = null,
+    val showApiKeyDialog: Boolean = false
 ) {
     val canGenerate: Boolean
         get() = targetImage != null &&
@@ -65,10 +68,15 @@ data class FaceMorphUiState(
 class FaceMorphViewModel(
     private val aiService: FaceMorphAiService,
     private val repository: MorphHistoryRepository,
+    private val userApiKeyStore: UserApiKeyStore,
     private val currentUserId: String
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FaceMorphUiState())
+    private val _uiState = MutableStateFlow(
+        FaceMorphUiState(
+            maskedPersonalApiKey = userApiKeyStore.getMaskedPreview(currentUserId)
+        )
+    )
     val uiState: StateFlow<FaceMorphUiState> = _uiState.asStateFlow()
 
     private var activeGenerationJob: Job? = null
@@ -266,10 +274,12 @@ class FaceMorphViewModel(
             }
 
             try {
+                val personalKey = userApiKeyStore.getApiKey(currentUserId)
                 val result = aiService.swapFace(
                     targetBitmap = currentTarget,
                     faceReferenceBitmap = currentFace,
-                    blendingNotes = notes
+                    blendingNotes = notes,
+                    personalApiKey = personalKey
                 )
 
                 val savedVersion = repository.saveNewVersion(
@@ -420,6 +430,43 @@ class FaceMorphViewModel(
         }
     }
 
+    fun onOpenApiKeyDialog() {
+        _uiState.update { it.copy(showApiKeyDialog = true) }
+    }
+
+    fun onDismissApiKeyDialog() {
+        _uiState.update { it.copy(showApiKeyDialog = false) }
+    }
+
+    fun onSavePersonalApiKey(apiKey: String) {
+        val cleaned = apiKey.trim()
+        if (cleaned.isEmpty()) return
+        userApiKeyStore.saveApiKey(currentUserId, cleaned)
+        _uiState.update {
+            it.copy(
+                maskedPersonalApiKey = userApiKeyStore.getMaskedPreview(currentUserId),
+                showApiKeyDialog = false,
+                generationState = if (it.generationState is GenerationUiState.Error) {
+                    GenerationUiState.Idle
+                } else {
+                    it.generationState
+                },
+                snackbarMessage = "Personal Gemini API key saved for your account"
+            )
+        }
+    }
+
+    fun onRemovePersonalApiKey() {
+        userApiKeyStore.clearApiKey(currentUserId)
+        _uiState.update {
+            it.copy(
+                maskedPersonalApiKey = null,
+                showApiKeyDialog = false,
+                snackbarMessage = "Personal API key removed"
+            )
+        }
+    }
+
     fun onSnackbarShown() {
         _uiState.update { it.copy(snackbarMessage = null) }
     }
@@ -434,10 +481,12 @@ class FaceMorphViewModel(
                 val db = AppDatabase.getInstance(appContext)
                 val storage = ImageStorageHelper(appContext)
                 val repo = MorphHistoryRepository(db.morphVersionDao(), storage)
+                val apiKeyStore = UserApiKeyStore(appContext)
                 val ai = FaceMorphAiService()
                 FaceMorphViewModel(
                     aiService = ai,
                     repository = repo,
+                    userApiKeyStore = apiKeyStore,
                     currentUserId = currentUserId
                 )
             }

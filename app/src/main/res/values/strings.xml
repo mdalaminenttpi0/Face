@@ -54,4 +54,19 @@
     <string name="auth_feature_notes">Optional blending notes for lighting &amp; expression</string>
     <string name="auth_feature_slider">Interactive Before &amp; After slider with version history</string>
     <string name="sign_in_cancelled_hint">Sign-in was cancelled. Make sure a Google account is signed in on this device and the APK uses the registered debug keystore.</string>
+    <string name="api_key_menu_item">Gemini API Key</string>
+    <string name="api_key_badge_active">My Key</string>
+    <string name="api_key_badge_default">API Key</string>
+    <string name="api_key_dialog_title">Personal Gemini API Key</string>
+    <string name="api_key_dialog_desc">Use your own Google AI Studio Gemini API key so face swaps run on your own Google account quota. Stored privately on this device per account.</string>
+    <string name="api_key_input_label">Gemini API Key</string>
+    <string name="api_key_input_placeholder">Paste key from aistudio.google.com/apikey</string>
+    <string name="api_key_get_key">Get API Key</string>
+    <string name="api_key_save">Save Key</string>
+    <string name="api_key_remove">Remove</string>
+    <string name="api_key_close">Close</string>
+    <string name="api_key_use_own_action">Use My API Key</string>
+    <string name="api_key_toggle_visibility">Toggle API key visibility</string>
+    <string name="api_key_current_status">Active key: %1$s</string>
+    <string name="api_key_default_status">Currently using default app Firebase quota</string>
 </resources>
