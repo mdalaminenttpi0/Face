@@ -64,7 +64,8 @@ data class FaceMorphUiState(
 
 class FaceMorphViewModel(
     private val aiService: FaceMorphAiService,
-    private val repository: MorphHistoryRepository
+    private val repository: MorphHistoryRepository,
+    private val currentUserId: String
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FaceMorphUiState())
@@ -78,7 +79,7 @@ class FaceMorphViewModel(
 
     private fun observeVersionHistory() {
         viewModelScope.launch {
-            repository.versions.collectLatest { versions ->
+            repository.observeVersions(currentUserId).collectLatest { versions ->
                 val currentActive = _uiState.value.activeVersion
                 val updatedActive = when {
                     currentActive != null && versions.any { it.id == currentActive.id } ->
@@ -272,6 +273,7 @@ class FaceMorphViewModel(
                 )
 
                 val savedVersion = repository.saveNewVersion(
+                    userId = currentUserId,
                     targetBitmap = currentTarget,
                     faceBitmap = currentFace,
                     resultBitmap = result.bitmap,
@@ -357,7 +359,7 @@ class FaceMorphViewModel(
 
     fun onDeleteVersion(version: MorphVersionEntity) {
         viewModelScope.launch {
-            repository.deleteVersion(version)
+            repository.deleteVersion(currentUserId, version)
             _uiState.update { it.copy(snackbarMessage = "Removed version v${version.versionNumber}") }
         }
     }
@@ -423,14 +425,21 @@ class FaceMorphViewModel(
     }
 
     companion object {
-        fun provideFactory(context: Context): ViewModelProvider.Factory = viewModelFactory {
+        fun provideFactory(
+            context: Context,
+            currentUserId: String
+        ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val appContext = context.applicationContext
                 val db = AppDatabase.getInstance(appContext)
                 val storage = ImageStorageHelper(appContext)
                 val repo = MorphHistoryRepository(db.morphVersionDao(), storage)
                 val ai = FaceMorphAiService()
-                FaceMorphViewModel(aiService = ai, repository = repo)
+                FaceMorphViewModel(
+                    aiService = ai,
+                    repository = repo,
+                    currentUserId = currentUserId
+                )
             }
         }
     }

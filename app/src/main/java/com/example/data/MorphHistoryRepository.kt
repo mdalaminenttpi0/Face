@@ -9,21 +9,24 @@ class MorphHistoryRepository(
     private val dao: MorphVersionDao,
     private val imageStorage: ImageStorageHelper
 ) {
-    val versions: Flow<List<MorphVersionEntity>> = dao.observeAllVersions()
+    fun observeVersions(userId: String): Flow<List<MorphVersionEntity>> =
+        dao.observeVersionsForUser(userId)
 
     suspend fun saveNewVersion(
+        userId: String,
         targetBitmap: Bitmap,
         faceBitmap: Bitmap,
         resultBitmap: Bitmap,
         blendingNotes: String,
         modelUsed: String
     ): MorphVersionEntity {
-        val nextNumber = dao.getMaxVersionNumber() + 1
+        val nextNumber = dao.getMaxVersionNumber(userId) + 1
         val targetPath = imageStorage.saveBitmapToPrivateHistory(targetBitmap, "target", usePng = false)
         val facePath = imageStorage.saveBitmapToPrivateHistory(faceBitmap, "face", usePng = false)
         val resultPath = imageStorage.saveBitmapToPrivateHistory(resultBitmap, "result", usePng = true)
 
         val entity = MorphVersionEntity(
+            userId = userId,
             versionNumber = nextNumber,
             targetImagePath = targetPath,
             faceImagePath = facePath,
@@ -36,8 +39,8 @@ class MorphHistoryRepository(
         return entity.copy(id = insertedId)
     }
 
-    suspend fun deleteVersion(version: MorphVersionEntity) {
-        dao.deleteById(version.id)
+    suspend fun deleteVersion(userId: String, version: MorphVersionEntity) {
+        dao.deleteById(version.id, userId)
         imageStorage.deleteFiles(
             version.targetImagePath,
             version.faceImagePath,

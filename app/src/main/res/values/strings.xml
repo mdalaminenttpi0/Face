@@ -43,4 +43,14 @@
     <string name="preset_preserve_hair">Preserve target hair</string>
     <string name="preset_editorial_grade">Editorial color grade</string>
     <string name="preset_soft_blend">Soft seamless skin</string>
+    <string name="auth_headline">Welcome to FaceMorph</string>
+    <string name="auth_subtitle">Sign in with your Google account to access the AI face-swap studio and save your personal version history.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="sign_out">Sign out</string>
+    <string name="account_menu">Account menu</string>
+    <string name="signed_in_as">Signed in as</string>
+    <string name="auth_feature_inputs">Target &amp; Face Reference pickers with quick swap</string>
+    <string name="auth_feature_notes">Optional blending notes for lighting &amp; expression</string>
+    <string name="auth_feature_slider">Interactive Before &amp; After slider with version history</string>
 </resources>
